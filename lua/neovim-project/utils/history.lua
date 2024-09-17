@@ -146,13 +146,14 @@ M.write_projects_to_history = function()
     else
       tbl_out = res
     end
-
+    if tbl_out == nil or #tbl_out == 0 then
+      return
+    end
     -- Transform table to string
     local out = ""
     for _, v in ipairs(tbl_out) do
       out = out .. v .. "\n"
     end
-
     -- Write string out to file and close
     uv.fs_write(file, out, -1)
     uv.fs_close(file)

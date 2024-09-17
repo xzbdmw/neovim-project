@@ -60,29 +60,29 @@ M.setup = function(options)
   local session_manager_config = require("session_manager.config")
   local AutoLoadMode = session_manager_config.AutoloadMode
   -- Disable session autoload by default
-  M.options.session_manager_opts.autoload_mode = AutoLoadMode.Disabled
+  M.options.session_manager_opts.autoload_mode = AutoLoadMode.LastSession
 
-  -- Don't load a session if nvim started with args, open just given files
-  if vim.fn.argc() == 0 and not M.options.dashboard_mode then
-    local cmd = require("neovim-project.utils.cmd")
-    local is_man = cmd.check_open_cmd("+Man!")
-
-    if path.dir_matches_project() and not is_man then
-      -- nvim started in the project dir, open current dir session
-      start_session_here = true
-    else
-      -- Open the recent session if not disabled from config
-      if M.options.last_session_on_startup then
-        M.options.session_manager_opts.autoload_mode = AutoLoadMode.LastSession
-      end
-    end
-  end
-
-  local open_path = path.resolve("%:p")
-  if open_path ~= nil and not M.options.dashboard_mode and path.dir_matches_project(open_path) then
-    vim.api.nvim_set_current_dir(open_path)
-    start_session_here = true
-  end
+  -- -- Don't load a session if nvim started with args, open just given files
+  -- if vim.fn.argc() == 0 and not M.options.dashboard_mode then
+  --   local cmd = require("neovim-project.utils.cmd")
+  --   local is_man = cmd.check_open_cmd("+Man!")
+  --
+  --   if path.dir_matches_project() and not is_man then
+  --     -- nvim started in the project dir, open current dir session
+  --     start_session_here = true
+  --   else
+  --     -- Open the recent session if not disabled from config
+  --     if M.options.last_session_on_startup then
+  --       M.options.session_manager_opts.autoload_mode = AutoLoadMode.LastSession
+  --     end
+  --   end
+  -- end
+  --
+  -- local open_path = path.resolve("%:p")
+  -- if open_path ~= nil and not M.options.dashboard_mode and path.dir_matches_project(open_path) then
+  --   vim.api.nvim_set_current_dir(open_path)
+  --   start_session_here = true
+  -- end
 
   M.options.session_manager_opts.sessions_dir = path.sessionspath
 

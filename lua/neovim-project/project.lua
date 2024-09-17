@@ -113,7 +113,7 @@ M.delete_session = function(dir)
 end
 
 M.in_session = function()
-  return utils.is_session
+  return utils.is_exist_in_session()
 end
 
 M.switch_after_save_session = function(dir)
@@ -134,8 +134,12 @@ M.load_session = function(dir)
   if not dir then
     return
   end
+  vim.api.nvim_exec_autocmds("User", {
+    pattern = "LoadSessionPre",
+  })
   if path.cwd() ~= dir then
     path.dir_pretty = path.short_path(dir)
+    vim.g.begin_change_dir = true
     vim.api.nvim_set_current_dir(dir)
   end
 

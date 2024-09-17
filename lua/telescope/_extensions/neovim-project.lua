@@ -18,14 +18,13 @@ local project = require("neovim-project.project")
 ----------
 -- Actions
 ----------
-
 local function create_finder(discover)
   local results
   if discover then
     results = path.get_all_projects()
   else
     results = history.get_recent_projects()
-    results = path.fix_symlinks_for_history(results)
+    -- results = path.fix_symlinks_for_history(results)
     -- Reverse results
     for i = 1, math.floor(#results / 2) do
       results[i], results[#results - i + 1] = results[#results - i + 1], results[i]
@@ -107,7 +106,7 @@ local function project_history(opts)
       sorter = telescope_config.generic_sorter(opts),
       attach_mappings = function(prompt_bufnr, map)
         map("n", "d", delete_project)
-        map("i", "<c-d>", delete_project)
+        -- map("i", "<c-d>", delete_project)
 
         local on_project_selected = function()
           change_working_directory(prompt_bufnr)
