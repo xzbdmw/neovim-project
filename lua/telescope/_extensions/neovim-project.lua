@@ -15,6 +15,15 @@ local path = require("neovim-project.utils.path")
 local history = require("neovim-project.utils.history")
 local project = require("neovim-project.project")
 
+local function is_open_in_neovide(cwd)
+  if type(_G.neovide) ~= "table" or type(_G.neovide.is_window_cwd_open) ~= "function" then
+    return false
+  end
+
+  local ok, is_open = pcall(_G.neovide.is_window_cwd_open, cwd)
+  return ok and is_open or false
+end
+
 ----------
 -- Actions
 ----------
@@ -31,6 +40,22 @@ local function create_finder(discover)
     end
   end
 
+  local entries = {}
+  for index, entry in ipairs(results) do
+    entries[#entries + 1] = {
+      value = entry,
+      open = is_open_in_neovide(entry),
+      original_index = index,
+    }
+  end
+
+  table.sort(entries, function(a, b)
+    if a.open ~= b.open then
+      return a.open
+    end
+    return a.original_index < b.original_index
+  end)
+
   local displayer = entry_display.create({
     separator = " ",
     items = {
@@ -44,18 +69,23 @@ local function create_finder(discover)
   })
 
   local function make_display(entry)
-    return displayer({ entry.name, { entry.value, "Comment" } })
+    local name = entry.name
+    if entry.open then
+      name = name .. " [+]"
+    end
+    return displayer({ name, { entry.value, "Comment" } })
   end
 
   return finders.new_table({
-    results = results,
+    results = entries,
     entry_maker = function(entry)
-      local name = vim.fn.fnamemodify(entry, ":t")
+      local name = vim.fn.fnamemodify(entry.value, ":t")
       return {
         display = make_display,
         name = name,
-        value = entry,
-        ordinal = name .. " " .. entry,
+        value = entry.value,
+        open = entry.open,
+        ordinal = (entry.open and "0 " or "1 ") .. name .. " " .. entry.value,
       }
     end,
   })

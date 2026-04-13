@@ -8,6 +8,36 @@ local utils = require("session_manager.utils")
 local config = require("neovim-project.config")
 
 M.save_project_waiting = false
+M.pending_restore_cwd = nil
+
+local function has_neovide_cwd_api()
+  return type(_G.neovide) == "table"
+    and type(_G.neovide.is_window_cwd_open) == "function"
+    and type(_G.neovide.focus_window_for_cwd) == "function"
+    and type(_G.neovide.open_window_for_cwd) == "function"
+end
+
+local function sync_neovide_window_cwd(dir)
+  if type(_G.neovide) == "table" and type(_G.neovide.set_window_cwd) == "function" then
+    _G.neovide.set_window_cwd(dir)
+  end
+end
+
+M.capture_pending_restore_cwd = function()
+  if type(_G.neovide) ~= "table" or type(_G.neovide.consume_pending_restore_cwd) ~= "function" then
+    M.pending_restore_cwd = nil
+    return nil
+  end
+
+  local ok, requested_cwd = pcall(_G.neovide.consume_pending_restore_cwd)
+  if not ok or requested_cwd == nil or requested_cwd == vim.NIL then
+    M.pending_restore_cwd = nil
+    return nil
+  end
+
+  M.pending_restore_cwd = requested_cwd
+  return requested_cwd
+end
 
 M.setup_autocmds = function()
   local augroup = vim.api.nvim_create_augroup("neovim-project", { clear = true })
@@ -69,6 +99,23 @@ M.setup_autocmds = function()
       if path.dir_pretty == nil then
         path.dir_pretty = path.cwd()
       end
+      sync_neovide_window_cwd(vim.loop.cwd())
+    end,
+  })
+  vim.api.nvim_create_autocmd({ "VimEnter" }, {
+    group = augroup,
+    once = true,
+    callback = function()
+      vim.schedule(function()
+        if M.pending_restore_cwd == nil then
+          return
+        end
+
+        local requested_cwd = M.pending_restore_cwd
+        M.pending_restore_cwd = nil
+        path.dir_pretty = path.short_path(requested_cwd)
+        M.load_session(requested_cwd)
+      end)
     end,
   })
   -- Exit from session when directory changed from outside
@@ -170,6 +217,7 @@ M.start_session_here = function()
   else
     history.add_session_project(cwd)
   end
+  sync_neovide_window_cwd(fullpath)
 end
 
 M.create_commands = function()
@@ -256,6 +304,17 @@ M.create_commands = function()
 end
 
 M.switch_project = function(dir)
+  if has_neovide_cwd_api() then
+    local ok, is_open = pcall(_G.neovide.is_window_cwd_open, dir)
+    if ok and is_open then
+      pcall(_G.neovide.focus_window_for_cwd, dir)
+      return
+    end
+
+    pcall(_G.neovide.open_window_for_cwd, dir)
+    return
+  end
+
   if M.in_session() then
     M.switch_after_save_session(dir)
   else

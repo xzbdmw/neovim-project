@@ -54,13 +54,18 @@ M.setup = function(options)
   path.init()
   local project = require("neovim-project.project")
   project.init()
+  project.capture_pending_restore_cwd()
 
   local start_session_here = false -- open or create session in current dir
 
   local session_manager_config = require("session_manager.config")
   local AutoLoadMode = session_manager_config.AutoloadMode
   -- Disable session autoload by default
-  M.options.session_manager_opts.autoload_mode = AutoLoadMode.LastSession
+  if project.pending_restore_cwd ~= nil then
+    M.options.session_manager_opts.autoload_mode = AutoLoadMode.Disabled
+  else
+    M.options.session_manager_opts.autoload_mode = AutoLoadMode.LastSession
+  end
 
   -- -- Don't load a session if nvim started with args, open just given files
   -- if vim.fn.argc() == 0 and not M.options.dashboard_mode then
