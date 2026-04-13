@@ -105,7 +105,7 @@ local function project_history(opts)
       previewer = false,
       sorter = telescope_config.generic_sorter(opts),
       attach_mappings = function(prompt_bufnr, map)
-        map("n", "d", delete_project)
+        map("n", "d", delete_project, { nowait = true })
         -- map("i", "<c-d>", delete_project)
 
         local on_project_selected = function()

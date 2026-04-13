@@ -83,7 +83,7 @@ M.setup_autocmds = function()
         -- directory changed from outside
         history.write_projects_to_history()
         local dir = path.dir_pretty
-        vim.notify("CWD Changed! Exit from session " .. dir, vim.log.levels.INFO, { title = "Neovim Project" })
+        -- vim.notify("CWD Changed! Exit from session " .. dir, vim.log.levels.INFO, { title = "Neovim Project" })
         path.dir_pretty = nil
         utils.is_session = false
         -- touch session file to update mtime and auto load it on next start
@@ -122,6 +122,9 @@ M.switch_after_save_session = function(dir)
   -- save current session
   -- before switch project
   M.save_project_waiting = true
+  -- vim.api.nvim_exec_autocmds("User", {
+  --   pattern = "SessionLoadPre",
+  -- })
   manager.save_current_session()
   -- wait for SessionSavePost autocmd or timeout 2 sec
   vim.wait(2000, function()
