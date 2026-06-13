@@ -17,6 +17,12 @@ local function has_neovide_cwd_api()
     and type(_G.neovide.open_window_for_cwd) == "function"
 end
 
+local function has_neovide_close_cwd_api()
+  return type(_G.neovide) == "table"
+    and type(_G.neovide.is_window_cwd_open) == "function"
+    and type(_G.neovide.close_window_for_cwd) == "function"
+end
+
 local function sync_neovide_window_cwd(dir)
   if type(_G.neovide) == "table" and type(_G.neovide.set_window_cwd) == "function" then
     _G.neovide.set_window_cwd(dir)
@@ -320,6 +326,20 @@ M.switch_project = function(dir)
   else
     M.load_session(dir)
   end
+end
+
+M.close_project_instance = function(dir)
+  if not has_neovide_close_cwd_api() then
+    return false
+  end
+
+  local ok, is_open = pcall(_G.neovide.is_window_cwd_open, dir)
+  if not ok or not is_open then
+    return false
+  end
+
+  local close_ok, did_close = pcall(_G.neovide.close_window_for_cwd, dir)
+  return close_ok and did_close or false
 end
 
 M.init = function()

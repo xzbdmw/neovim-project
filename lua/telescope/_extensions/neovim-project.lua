@@ -63,17 +63,17 @@ local function create_finder(discover)
         width = 30,
       },
       {
+        width = 3,
+      },
+      {
         remaining = true,
       },
     },
   })
 
   local function make_display(entry)
-    local name = entry.name
-    if entry.open then
-      name = name .. " [+]"
-    end
-    return displayer({ name, { entry.value, "Comment" } })
+    local indicator = entry.open and "[+]" or ""
+    return displayer({ entry.name, { indicator, "Comment" }, { entry.value, "Comment" } })
   end
 
   return finders.new_table({
@@ -123,6 +123,28 @@ local function delete_project(prompt_bufnr)
   end
 end
 
+local function close_project_instance(prompt_bufnr)
+  local selected_entry = state.get_selected_entry()
+  if selected_entry == nil or not selected_entry.open then
+    return
+  end
+
+  if not project.close_project_instance(selected_entry.value) then
+    return
+  end
+
+  vim.defer_fn(function()
+    local picker = state.get_current_picker(prompt_bufnr)
+    if picker == nil then
+      return
+    end
+
+    picker:refresh(create_finder(false), {
+      reset_prompt = true,
+    })
+  end, 150)
+end
+
 ---Main entrypoint for Telescope.
 ---@param opts table
 local function project_history(opts)
@@ -136,6 +158,7 @@ local function project_history(opts)
       sorter = telescope_config.generic_sorter(opts),
       attach_mappings = function(prompt_bufnr, map)
         map("n", "d", delete_project, { nowait = true })
+        map("n", "x", close_project_instance, { nowait = true })
         -- map("i", "<c-d>", delete_project)
 
         local on_project_selected = function()
